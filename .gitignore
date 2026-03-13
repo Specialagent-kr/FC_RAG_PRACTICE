@@ -1,0 +1,40 @@
+# 환경변수 (절대 커밋 금지)
+.env
+.env.local
+.env.*.local
+
+# Claude 설정 (권한 이력, 로컬 전용)
+.claude/settings.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+
+# 가상환경
+venv/
+.venv/
+env/
+.env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 데이터 (대용량 파일 / 저작권 주의)
+data/raw/
+data/parsed/
+data/chunked/
+
+# OS
+.DS_Store
+Thumbs.db

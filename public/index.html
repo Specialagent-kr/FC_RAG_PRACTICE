@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 용어 검색 챗봇</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #333; }
+
+    header {
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      color: white;
+      padding: 24px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header h1 { font-size: 1.5rem; }
+    header p { font-size: 0.875rem; opacity: 0.7; margin-top: 4px; }
+
+    .container { max-width: 900px; margin: 0 auto; padding: 24px 16px; }
+
+    /* 통계 배너 */
+    #stats-bar {
+      background: white;
+      border-radius: 12px;
+      padding: 14px 20px;
+      margin-bottom: 20px;
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      font-size: 0.85rem;
+    }
+    .stat-item { display: flex; flex-direction: column; align-items: center; }
+    .stat-value { font-size: 1.25rem; font-weight: 700; color: #4f46e5; }
+    .stat-label { color: #888; margin-top: 2px; }
+
+    /* 검색 박스 */
+    .search-box {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      margin-bottom: 20px;
+    }
+    .search-row { display: flex; gap: 12px; margin-bottom: 12px; }
+    #query-input {
+      flex: 1;
+      padding: 12px 16px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    #query-input:focus { border-color: #4f46e5; }
+    #search-btn {
+      padding: 12px 24px;
+      background: #4f46e5;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+    #search-btn:hover { background: #4338ca; }
+    #search-btn:disabled { background: #a5b4fc; cursor: not-allowed; }
+
+    /* 네임스페이스 필터 */
+    .filter-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 6px 14px;
+      border: 2px solid #e2e8f0;
+      border-radius: 20px;
+      background: white;
+      cursor: pointer;
+      font-size: 0.85rem;
+      transition: all 0.2s;
+    }
+    .filter-btn.active {
+      border-color: #4f46e5;
+      background: #4f46e5;
+      color: white;
+    }
+
+    /* 예시 질문 버튼 */
+    .examples { margin-bottom: 20px; }
+    .examples-title { font-size: 0.85rem; color: #888; margin-bottom: 8px; }
+    .example-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .example-btn {
+      padding: 6px 14px;
+      background: #eef2ff;
+      border: none;
+      border-radius: 20px;
+      color: #4f46e5;
+      cursor: pointer;
+      font-size: 0.82rem;
+      transition: background 0.2s;
+    }
+    .example-btn:hover { background: #e0e7ff; }
+
+    /* 로딩 */
+    #loading {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: #888;
+    }
+    .spinner {
+      width: 36px; height: 36px;
+      border: 3px solid #e2e8f0;
+      border-top-color: #4f46e5;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* AI 답변 카드 */
+    #answer-card {
+      display: none;
+      background: linear-gradient(135deg, #f0f4ff, #faf5ff);
+      border: 1px solid #c7d2fe;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    #answer-card h3 { font-size: 0.9rem; color: #4f46e5; margin-bottom: 10px; }
+    #answer-text { line-height: 1.7; color: #333; }
+
+    /* 검색 통계 */
+    #search-stats {
+      display: none;
+      font-size: 0.82rem;
+      color: #888;
+      margin-bottom: 12px;
+    }
+
+    /* 결과 카드 */
+    .result-card {
+      background: white;
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 12px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+      border-left: 4px solid #e2e8f0;
+      transition: box-shadow 0.2s;
+    }
+    .result-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .result-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .rank-badge {
+      width: 28px; height: 28px;
+      background: #f1f5f9;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem; font-weight: 700; color: #64748b;
+    }
+    .score-badge {
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .ns-badge {
+      padding: 2px 10px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      background: #f1f5f9;
+      color: #64748b;
+    }
+    .source-label {
+      margin-left: auto;
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    .result-content {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: #555;
+      display: -webkit-box;
+      -webkit-line-clamp: 4;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    #no-results {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      color: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🤖 AI 용어 검색 챗봇</h1>
+    <p>Pinecone · Gemini · RAG 기반 AI 문서 검색 시스템</p>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- 통계 배너 -->
+  <div id="stats-bar">
+    <div class="stat-item">
+      <span class="stat-value" id="stat-total">-</span>
+      <span class="stat-label">전체 벡터</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value" id="stat-korean">-</span>
+      <span class="stat-label">한글 용어</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value" id="stat-technical">-</span>
+      <span class="stat-label">기술 가이드</span>
+    </div>
+    <div class="stat-item">
+      <span class="stat-value" id="stat-business">-</span>
+      <span class="stat-label">비즈니스 리포트</span>
+    </div>
+    <div class="stat-item" style="margin-left: auto;">
+      <span id="health-badge" style="font-size:0.8rem; color:#888;">상태 확인 중...</span>
+    </div>
+  </div>
+
+  <!-- 검색 박스 -->
+  <div class="search-box">
+    <div class="search-row">
+      <input id="query-input" type="text" placeholder="AI 관련 질문을 입력하세요..." />
+      <button id="search-btn" onclick="doSearch()">검색</button>
+    </div>
+    <div class="filter-row">
+      <button class="filter-btn active" data-ns="" onclick="setFilter(this, '')">전체</button>
+      <button class="filter-btn" data-ns="korean-terms" onclick="setFilter(this, 'korean-terms')">한글 용어</button>
+      <button class="filter-btn" data-ns="technical-guides" onclick="setFilter(this, 'technical-guides')">기술 가이드</button>
+      <button class="filter-btn" data-ns="business-reports" onclick="setFilter(this, 'business-reports')">비즈니스 리포트</button>
+    </div>
+  </div>
+
+  <!-- 예시 질문 -->
+  <div class="examples">
+    <div class="examples-title">예시 질문</div>
+    <div class="example-btns">
+      <button class="example-btn" onclick="useExample(this)">AI Agent란 무엇인가?</button>
+      <button class="example-btn" onclick="useExample(this)">RAG와 Fine-tuning의 차이는?</button>
+      <button class="example-btn" onclick="useExample(this)">2025년 주요 AI 트렌드는?</button>
+      <button class="example-btn" onclick="useExample(this)">Vector Database가 왜 필요한가?</button>
+      <button class="example-btn" onclick="useExample(this)">Chunking 전략은 어떻게 결정하나?</button>
+    </div>
+  </div>
+
+  <!-- 로딩 -->
+  <div id="loading">
+    <div class="spinner"></div>
+    <p>AI가 답변을 생성하고 있습니다...</p>
+  </div>
+
+  <!-- AI 답변 -->
+  <div id="answer-card">
+    <h3>🤖 AI 답변</h3>
+    <div id="answer-text"></div>
+  </div>
+
+  <!-- 검색 통계 -->
+  <div id="search-stats"></div>
+
+  <!-- 결과 없음 -->
+  <div id="no-results">
+    <p style="font-size:2rem; margin-bottom:12px;">🔍</p>
+    <p>검색 결과가 없습니다. 다른 키워드로 검색해보세요.</p>
+  </div>
+
+  <!-- 결과 목록 -->
+  <div id="results-list"></div>
+</div>
+
+<script>
+  let currentNamespace = '';
+
+  // 페이지 로드 시 통계 자동 조회
+  window.addEventListener('DOMContentLoaded', () => {
+    loadStats();
+    loadHealth();
+    document.getElementById('query-input').addEventListener('keydown', e => {
+      if (e.key === 'Enter') doSearch();
+    });
+  });
+
+  async function loadStats() {
+    try {
+      const res = await fetch('/api/stats');
+      if (!res.ok) return;
+      const data = await res.json();
+      document.getElementById('stat-total').textContent = (data.total || 0).toLocaleString();
+      document.getElementById('stat-korean').textContent = (data['korean-terms'] || 0).toLocaleString();
+      document.getElementById('stat-technical').textContent = (data['technical-guides'] || 0).toLocaleString();
+      document.getElementById('stat-business').textContent = (data['business-reports'] || 0).toLocaleString();
+    } catch (e) {
+      document.getElementById('stat-total').textContent = '오류';
+    }
+  }
+
+  async function loadHealth() {
+    try {
+      const res = await fetch('/api/health');
+      const data = await res.json();
+      const badge = document.getElementById('health-badge');
+      if (data.status === 'healthy') {
+        badge.textContent = '✅ 시스템 정상';
+        badge.style.color = '#22c55e';
+      } else {
+        badge.textContent = '⚠️ 일부 서비스 오류';
+        badge.style.color = '#f59e0b';
+      }
+    } catch (e) {
+      document.getElementById('health-badge').textContent = '❌ 연결 오류';
+    }
+  }
+
+  function setFilter(el, ns) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    el.classList.add('active');
+    currentNamespace = ns;
+  }
+
+  function useExample(el) {
+    document.getElementById('query-input').value = el.textContent;
+    doSearch();
+  }
+
+  function getScoreColor(score) {
+    if (score >= 0.7) return { bg: '#dcfce7', color: '#15803d' };
+    if (score >= 0.5) return { bg: '#fef9c3', color: '#854d0e' };
+    return { bg: '#fee2e2', color: '#b91c1c' };
+  }
+
+  function getNsLabel(ns) {
+    const map = {
+      'korean-terms': '한글 용어',
+      'technical-guides': '기술 가이드',
+      'business-reports': '비즈니스 리포트',
+      'default': '기본'
+    };
+    return map[ns] || ns;
+  }
+
+  async function doSearch() {
+    const query = document.getElementById('query-input').value.trim();
+    if (!query) return;
+
+    // UI 초기화
+    document.getElementById('loading').style.display = 'block';
+    document.getElementById('answer-card').style.display = 'none';
+    document.getElementById('search-stats').style.display = 'none';
+    document.getElementById('results-list').innerHTML = '';
+    document.getElementById('no-results').style.display = 'none';
+    document.getElementById('search-btn').disabled = true;
+
+    try {
+      const res = await fetch('/api/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          query,
+          namespace: currentNamespace || null,
+          top_k: 5,
+          generate_answer: true
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.detail || '검색 오류');
+      }
+
+      const data = await res.json();
+      renderResults(data);
+
+    } catch (e) {
+      document.getElementById('results-list').innerHTML =
+        `<div style="text-align:center;padding:40px;color:#ef4444;">❌ 오류: ${e.message}</div>`;
+    } finally {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('search-btn').disabled = false;
+    }
+  }
+
+  function renderResults(data) {
+    // AI 답변
+    if (data.answer) {
+      document.getElementById('answer-text').textContent = data.answer;
+      document.getElementById('answer-card').style.display = 'block';
+    }
+
+    // 검색 통계
+    const statsEl = document.getElementById('search-stats');
+    const s = data.stats;
+    statsEl.textContent = `검색 결과 ${s.total}개 · 평균 점수 ${s.avg_score.toFixed(4)} · 응답 시간 ${s.search_time_ms}ms`;
+    statsEl.style.display = 'block';
+
+    // 결과 카드
+    const list = document.getElementById('results-list');
+    if (!data.results || data.results.length === 0) {
+      document.getElementById('no-results').style.display = 'block';
+      return;
+    }
+
+    data.results.forEach((r, i) => {
+      const scoreColor = getScoreColor(r.score);
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      card.style.borderLeftColor = scoreColor.bg;
+      card.innerHTML = `
+        <div class="result-header">
+          <div class="rank-badge">${i + 1}</div>
+          <span class="score-badge" style="background:${scoreColor.bg};color:${scoreColor.color}">
+            점수 ${r.score.toFixed(4)}
+          </span>
+          <span class="ns-badge">${getNsLabel(r.namespace)}</span>
+          <span class="source-label">📄 ${r.source}</span>
+        </div>
+        <div class="result-content">${escapeHtml(r.content)}</div>
+      `;
+      list.appendChild(card);
+    });
+  }
+
+  function escapeHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>
