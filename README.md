@@ -2,6 +2,10 @@
 
 AI 관련 PDF 문서를 벡터 DB에 인덱싱하고, 자연어 질문에 한국어로 답변하는 RAG 챗봇.
 
+<img width="457" height="377" alt="2026-01-08 08;21;15" src="https://github.com/user-attachments/assets/45681a45-2f4d-4350-b730-0634dd578605" />
+<img width="444" height="406" alt="2026-01-08 08;21;25" src="https://github.com/user-attachments/assets/1ccbfaef-3444-457a-acf9-44fc9c24020f" />
+
+
 ## 기술 스택
 
 | 레이어 | 기술 |
